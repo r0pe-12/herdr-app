@@ -1159,7 +1159,9 @@ mod tests {
         assert_eq!(local_text_file(&Target::File(binary)), None);
         assert_eq!(local_text_file(&Target::File(big)), None);
         assert_eq!(local_text_file(&Target::File(dir.join("gone.txt"))), None);
-        let url = format!("file://{}", text.to_str().unwrap().replace(' ', "%20"));
+        // RFC 8089: file:///C:/dir on Windows, file:///dir elsewhere.
+        let path = text.to_str().unwrap().replace('\\', "/").replace(' ', "%20");
+        let url = format!("file://{}{path}", if path.starts_with('/') { "" } else { "/" });
         assert_eq!(local_text_file(&Target::Url(url.clone())), Some(text.clone()));
         assert_eq!(local_text_file(&Target::Url(url.replacen("file://", "file://localhost", 1))), Some(text.clone()));
         assert_eq!(local_text_file(&Target::Url(url.replacen("file://", "file://example.com", 1))), None);
