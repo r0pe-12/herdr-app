@@ -224,6 +224,13 @@ comments or uncomments the selected lines of files whose type has a comment
 sign. Unsaved edits show a dot and survive switching folders; going back to the
 list asks Save, Discard or Cancel. An older `keys.json` needs
 `"mod:files": { "cmd-s": "files.save" }` added by hand.
+Cmd-click (Ctrl-click) on a path or `file://` link to a local text file in a
+terminal opens it there, showing the panel if it's hidden, once no link handler
+mod took the click; add Shift to open it with the system's app (Shift skips link
+handlers too). Folders, binary files, files over 1 MiB, other URLs, files with
+WSL active and layouts without a `files` block still go to the system. A mod
+asks the same with `setShared("files.open", { path })` (an absolute path on
+this computer).
 
 Personal layouts can also use the shipped `spaces`, `agents`, `tabs`,
 `pane`, `workspace-chrome`, and `workspace-status` mods.
