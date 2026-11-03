@@ -197,6 +197,7 @@ pub(crate) struct EditorOptions {
     /// Columns per tab and spaces per indent; checked before it reaches the state.
     pub tab_size: f64,
     pub hard_tabs: bool,
+    pub line_comment: Option<String>,
     pub syntax: HashMap<String, String>,
     pub font_family: Option<String>,
     pub font_size: Option<f32>,
@@ -213,6 +214,7 @@ impl Default for EditorOptions {
             soft_wrap: false,
             tab_size: TabSize::default().tab_size as f64,
             hard_tabs: TabSize::default().hard_tabs,
+            line_comment: None,
             syntax: HashMap::new(),
             font_family: None,
             font_size: None,
@@ -482,6 +484,9 @@ impl EntityStore {
                 .folding(options.folding)
                 .soft_wrap(options.soft_wrap)
                 .tab_size(tab);
+            if let Some(prefix) = options.line_comment {
+                state = state.line_comment(prefix);
+            }
             state.set_readonly(options.readonly, cx);
             state.set_editor_style(style);
             state.set_highlighter_factory(
