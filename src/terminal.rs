@@ -111,6 +111,8 @@ pub enum TerminalEvent {
     Ended,
     /// Right-click where the program doesn't take the mouse: the pane menu.
     ContextMenu(Point<Pixels>),
+    /// A link to a local text file was clicked: Herdr shows it itself.
+    OpenFile(std::path::PathBuf),
     /// Something the person asked for failed: an error toast.
     Notice { title: String, body: String },
 }
@@ -1332,11 +1334,12 @@ impl TerminalView {
         if self.link_cache.request(None) { self.link_generation.fetch_add(1, Ordering::Relaxed); }
     }
 
-    fn click_link(&mut self, pos: Point<Pixels>, cx: &mut Context<Self>) -> bool {
+    /// `system` (Shift held) sends a link straight to the system's opener.
+    fn click_link(&mut self, pos: Point<Pixels>, system: bool, cx: &mut Context<Self>) -> bool {
         let remote = self.address.contains('/');
         if remote || crate::wsl::active().is_none() {
             if let Some((target, _)) = self.link_at_with(pos, |path| Some(links::resolve(path, self.cwd.as_deref(), remote))) {
-                Self::open_link(target, cx);
+                Self::open_link(target, system, cx);
                 return true;
             }
             return false;
@@ -1345,7 +1348,7 @@ impl TerminalView {
         self.link_click_resolver = None;
         if query.paths.is_empty() {
             if let Some((target, _)) = terminal {
-                Self::open_link(target, cx);
+                Self::open_link(target, system, cx);
                 return true;
             }
             return false;
@@ -1354,7 +1357,7 @@ impl TerminalView {
             && let Some(resolved) = &self.link_cache.resolved
         {
             if let Some((target, _)) = self.link_at_with(pos, |path| resolved.get(path).cloned()) {
-                Self::open_link(target, cx);
+                Self::open_link(target, system, cx);
                 return true;
             }
             return false;
@@ -1368,21 +1371,29 @@ impl TerminalView {
                 if current == query && current_terminal == terminal
                     && let Some((target, _)) = this.link_at_with(pos, |path| resolved.get(path).cloned())
                 {
-                    Self::open_link(target, cx);
+                    Self::open_link(target, system, cx);
                 }
             });
         }));
         true
     }
 
-    fn open_link(target: LinkTarget, cx: &mut Context<Self>) {
+    fn open_link(target: LinkTarget, system: bool, cx: &mut Context<Self>) {
         match target {
-            LinkTarget::External(click) if !click.handlers.is_empty() => cx.emit(TerminalEvent::Link(click)),
-            LinkTarget::External(click) => {
+            LinkTarget::External(click) if system => {
                 if let Some(target) = click.native {
                     links::open(&target);
                 }
             }
+            LinkTarget::External(click) if !click.handlers.is_empty() => cx.emit(TerminalEvent::Link(click)),
+            // A local text file opens in Herdr's Files panel; anything else in the system's app.
+            LinkTarget::External(click) => match click.native {
+                Some(target) => match links::herdr_file(&target) {
+                    Some(path) => cx.emit(TerminalEvent::OpenFile(path)),
+                    None => links::open(&target),
+                },
+                None => {}
+            },
             LinkTarget::Terminal(address) => cx.emit(TerminalEvent::Peek(address)),
         }
     }
@@ -1759,9 +1770,10 @@ fn mouse_mods(m: Modifiers) -> GhosttyMods {
     mods
 }
 
+/// Cmd (Ctrl elsewhere) makes links clickable; Shift added sends a file to the system's app.
 fn link_mods(m: &Modifiers) -> bool {
     let key = if cfg!(target_os = "macos") { m.platform && !m.control } else { m.control && !m.platform };
-    key && !m.alt && !m.shift
+    key && !m.alt
 }
 
 fn local(g: &Grid, p: Point<Pixels>) -> (f32, f32) {
@@ -3005,7 +3017,7 @@ impl Render for TerminalView {
                     g.core.resize(ch, g.vt.cols, g.vt.rows);
                 }
                 drop(g);
-                if link_mods(&ev.modifiers) && this.click_link(ev.position, cx) { return; }
+                if link_mods(&ev.modifiers) && this.click_link(ev.position, ev.modifiers.shift, cx) { return; }
                 let mut g = this.grid.borrow_mut();
                 if let (Some(track), Some(thumb)) = (g.track, g.thumb)
                     && track.contains(&ev.position)

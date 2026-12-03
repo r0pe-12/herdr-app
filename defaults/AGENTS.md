@@ -216,6 +216,26 @@ only when expanded. For either panel, put `bare` in the layout block's
 panel's border, rounded corners and background so the layout's surface
 shows through. It uses a 32 pt header without a line beneath it.
 
+The Files panel also edits local text files (up to 400,000 characters; files
+on other machines stay read-only). `cmd-s` (`ctrl-s`; `files.save` in the
+`mod:files` keys section) saves, and refuses to overwrite a file that changed
+outside Herdr (a Reload button then shows the disk version). `cmd-/` (`ctrl-/`)
+comments or uncomments the selected lines of files whose type has a comment
+sign. Unsaved edits show a dot and survive switching folders; going back to the
+list asks Save, Discard or Cancel. An older `keys.json` needs
+`"mod:files": { "cmd-s": "files.save" }` added by hand.
+Cmd-click (Ctrl-click) on a path or `file://` link to a local text file in a
+terminal opens it there, showing the panel if it's hidden, once no link handler
+mod took the click; add Shift to open it with the system's app (Shift skips link
+handlers too). Folders, binary files, files over 1 MiB, other URLs, files with
+WSL active and layouts without a `files` block still go to the system. A mod
+asks the same with `setShared("files.open", { path })` (an absolute path on
+this computer).
+Markdown files (`.md`, `.markdown`) open rendered; Edit, or `cmd-shift-v`
+(`ctrl-shift-v`; `files.preview` in `mod:files`), switches to the source and
+back, and the rendered view shows unsaved edits. Its web and mail links open in
+the browser; links to other files open in the panel, relative to the file.
+
 Personal layouts can also use the shipped `spaces`, `agents`, `tabs`,
 `pane`, `workspace-chrome`, and `workspace-status` mods.
 
@@ -1371,7 +1391,7 @@ Markdown source range, including offsets found with `markdown.indexOf(query)`.
 When `s.position` is present, place a popup with
 `openOverlay({ mod: "selection-actions", kind: "popup", at: s.position })`.
 `EditorState.new({
-language, value, readonly, font_family: settings().font_family, syntax: {
+language, value, readonly, line_comment, font_family: settings().font_family, syntax: {
 keyword: theme().ansi5, ... } })` + `Editor.new(state)` is a code view (readonly)
 or editor with syntax highlighting, line numbers and folding. For Markdown
 source, set `language: "markdown"` or `"md"`. The `syntax` keys are `heading`,
@@ -1384,6 +1404,8 @@ Tab indents by 2 spaces. Set `tab_size` (1 to 16) for the number of spaces per
 indent and the spacing of the indent guides. Set `hard_tabs: true` to insert
 literal tabs. The text renderer chooses the displayed width of tab characters.
 Once a file's style is known, call `state.set_tab_size(4, false)`.
+`line_comment` (e.g. `"#"`) lets `cmd-/` (`ctrl-/`) comment and uncomment
+the selected lines of an editable editor.
 A viewer opens beside the shell as a pane: `pane.split {direction, mod, props: { file }}`.
 The full surface is in `gpui-kit.d.ts` next to this file.
 

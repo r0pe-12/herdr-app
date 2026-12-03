@@ -3331,6 +3331,8 @@ const BASE: &str = r#"  /** A row. */
       tab_size?: number;
       /** Tab inserts a `\t` instead of spaces. Defaults to false. */
       hard_tabs?: boolean;
+      /** Line comment prefix, such as '#' or '//': Cmd-/ (Ctrl-/) toggles it on the selected lines. HERDR. */
+      line_comment?: string;
       /** Semantic colors: keyword, string, comment, function, type, number,
        * constant, variable, operator, punctuation, boolean, string.escape.
        * Markdown ("markdown" or "md") adds heading, strong, emphasis, code,
